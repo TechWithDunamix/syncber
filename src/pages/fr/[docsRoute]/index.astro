@@ -1,9 +1,7 @@
 ---
 import CtaGlow from "@/docs/components/cta/CtaGlow.astro";
-import Features from "@/docs/components/feature/FeatureSideImage.astro";
+import ModuleCards from "@/docs/components/feature/ModuleCards.astro";
 import Hero from "@/docs/components/hero/Hero.astro";
-import Sponsors from "@/docs/components/sponsors/Sponsors.astro";
-import Testimonials from "@/docs/components/testimonials/Testimonials.astro";
 import { docsRoute } from "@/docs/js/docsUtils";
 import { getLocaleFromUrl } from "@/docs/js/localeUtils";
 import { getLocalizedRoute, getTranslatedData } from "@/docs/js/translationUtils";
@@ -28,9 +26,7 @@ const siteData = getTranslatedData("siteData", currLocale);
 <DocsLandingLayout title={siteData.title} description={siteData.description}>
   <main class="overflow-hidden">
     <Hero />
-    <Sponsors />
-    <Features />
-    <Testimonials />
+    <ModuleCards />
     <CtaGlow />
   </main>
 </DocsLandingLayout>

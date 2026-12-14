@@ -10,24 +10,20 @@
 import navDataEn from "./en/navData.json";
 import sidebarNavDataEn from "./en/sidebarNavData.json";
 import siteDataEn from "./en/siteData.json";
-import testimonialDataEn from "./en/testimonialData.json";
 import navDataFr from "./fr/navData.json";
 import sidebarNavDataFr from "./fr/sidebarNavData.json";
 import siteDataFr from "./fr/siteData.json";
-import testimonialDataFr from "./fr/testimonialData.json";
 
 export const dataTranslations = {
   en: {
     siteData: siteDataEn,
     navData: navDataEn,
     sidebarNavData: sidebarNavDataEn,
-    testimonialData: testimonialDataEn,
   },
   fr: {
     siteData: siteDataFr,
     navData: navDataFr,
     sidebarNavData: sidebarNavDataFr,
-    testimonialData: testimonialDataFr,
   },
 } as const;
 

@@ -17,8 +17,8 @@ export type DocsSiteData = {
   };
   author: {
     name: string;
-    email: string;
-    twitter: string; // used for twitter cards when sharing a blog post on twitter
+    email?: string; // where people can write to you (shown in the legal pages when set)
+    twitter?: string; // used for twitter cards when sharing on X
   };
 };
 
@@ -99,10 +99,3 @@ export interface DocsSidebarNavData {
 }
 
 // --------------------------------------------------------
-// testimonial data types
-export interface TestimonialItem {
-  avatar: ImageMetadata; // an imported image
-  name: string;
-  title: string;
-  testimonial: string;
-}

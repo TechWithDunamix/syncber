@@ -31,3 +31,4 @@ pnpm-debug.log*
 # vitest
 coverage/
 coverage-final.json
+.secrets/

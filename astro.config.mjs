@@ -23,7 +23,7 @@ export default defineConfig({
   markdown: {
     remarkPlugins: [remarkMermaid],
   },
-  site: "https://solstice.cosmicthemes.com",
+  site: "https://skillber.net",
   // i18n configuration must match src/docs/config/translationData.json.ts
   i18n: {
     defaultLocale: "en",

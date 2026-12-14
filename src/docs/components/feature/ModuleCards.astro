@@ -174,7 +174,7 @@ const moduleData: ModuleItem[] = [
 </section>
 
 <script>
-  import { getCurrentSession } from "@/docs/services/auth";
+  import { getAccessToken, getCurrentSession } from "@/docs/services/auth";
 
   const btn = document.getElementById("full-platform-btn");
   if (btn) {
@@ -197,10 +197,11 @@ const moduleData: ModuleItem[] = [
       `;
 
       try {
+        const token = await getAccessToken();
         const res = await fetch("/api/create-checkout-full-platform", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId: session.userId }),
+          headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          body: "{}",
         });
 
         const data = await res.json();

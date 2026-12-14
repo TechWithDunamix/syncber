@@ -18,7 +18,7 @@ const { courseId, courseTitle } = Astro.props;
 </div>
 
 <script>
-  import { getCurrentSession } from "@/docs/services/auth";
+  import { getAccessToken, getCurrentSession } from "@/docs/services/auth";
   import { getCourseInfo, hasAccess } from "@/docs/services/enrollment";
 
   function runCheckAccess() {
@@ -200,15 +200,11 @@ const { courseId, courseTitle } = Astro.props;
       errEl.classList.add("hidden");
 
       try {
+        const token = await getAccessToken();
         const res = await fetch("/api/create-checkout", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            userId,
-            courseId: cId,
-            courseTitle: cTitle,
-            amount: info?.price || 49.99,
-          }),
+          headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ courseId: cId }),
         });
 
         const data = await res.json();

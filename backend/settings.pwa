@@ -1,0 +1,14 @@
+auth {
+    signup_enabled: true
+    require_email_verification: false
+    magic_link_enabled: false
+    email_code_enabled: false
+    password_min_length: 6
+    site_url: "https://skillber.net"
+    redirect_urls: ["http://localhost:4321/auth/callback", "http://localhost:4321/reset-password", "http://localhost:4321/login", "https://skillber.net/auth/callback", "https://skillber.net/reset-password", "https://skillber.net/login"]
+    max_sessions: 10
+}
+
+settings {
+    public_docs: false
+}

@@ -1,26 +1,26 @@
 import type { APIRoute } from "astro";
 import Stripe from "stripe";
+import { COURSES } from "@/docs/services/catalog";
+import { userOf } from "@/docs/services/pawabaseServer";
 
 export const prerender = false;
 
 const stripe = new Stripe(import.meta.env.STRIPE_SECRET_KEY);
 
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const { userId } = await request.json();
-
-    if (!userId) {
-      return new Response(JSON.stringify({ error: "Missing userId" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
+    const user = await userOf(request);
+    if (!user) return json({ error: "Sign in to buy full platform access." }, 401);
 
     const BASE = "https://skillber.net";
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       payment_method_types: ["card"],
+      customer_email: user.email || undefined,
       line_items: [
         {
           price_data: {
@@ -32,23 +32,17 @@ export const POST: APIRoute = async ({ request }) => {
         },
       ],
       metadata: {
-        userId,
+        userId: user.id,
         isFullPlatform: "true",
-        courses: "iam-pam-professional,full-stack-development,python-programming,cloud-engineering,cybersecurity,data-science-ml,devops-cicd,mobile-app-development",
+        courses: COURSES.map((c) => c.id).join(","),
       },
       success_url: `${BASE}/payment/success?session_id={CHECKOUT_SESSION_ID}&type=full-platform`,
       cancel_url: `${BASE}/payment/cancel`,
     });
 
-    return new Response(JSON.stringify({ sessionId: session.id, url: session.url }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return json({ sessionId: session.id, url: session.url });
   } catch (err) {
     console.error("create-full-platform-checkout error:", err);
-    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : "Unknown error" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    return json({ error: err instanceof Error ? err.message : "Unknown error" }, 500);
   }
 };

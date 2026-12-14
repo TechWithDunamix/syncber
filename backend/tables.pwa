@@ -1,0 +1,42 @@
+resource enrollments {
+    description: "A course a person can open: one row per person and course, optionally with an end date"
+    owner_field: "user_id"
+    fields {
+        user_id       string   required  max_length=80
+        course_id     string   required  max_length=80
+        course_title  string   required  max_length=200
+        amount        number   default=0
+        purchased_at  datetime
+        expires_at    datetime
+    }
+    operations: {
+        list: { enabled: true, policy: owner("user_id") }
+        get: { enabled: true, policy: owner("user_id") }
+        create: { enabled: true, policy: "service" }
+        update: { enabled: true, policy: "service" }
+        delete: { enabled: true, policy: "service" }
+    }
+    indexes: [
+        { name: "enrollments_user_course", columns: [{ name: "user_id" }, { name: "course_id" }], unique: true }
+    ]
+}
+
+resource payments {
+    description: "A Stripe checkout that was paid; written by the server only"
+    fields {
+        user_id                   string   required  max_length=80
+        course_id                 string   required  max_length=80
+        stripe_session_id         string   required  unique  max_length=200
+        stripe_payment_intent_id  string   max_length=200
+        amount                    number   default=0
+        status                    string   default="pending"  enum=["pending", "completed", "failed"]
+        confirmed_at              datetime
+    }
+    operations: {
+        list: { enabled: true, policy: "service" }
+        get: { enabled: true, policy: "service" }
+        create: { enabled: true, policy: "service" }
+        update: { enabled: true, policy: "service" }
+        delete: { enabled: true, policy: "service" }
+    }
+}

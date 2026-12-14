@@ -18,15 +18,16 @@ interface FooterLinkItem {
   newTab?: boolean;
 }
 
-const docLinks: FooterLinkItem[] = [
+const learnLinks: FooterLinkItem[] = [
   { label: "Home", href: "/", newTab: false },
   { label: "Courses", href: "/#courses", newTab: false },
-  { label: "Skillber Home", href: "/", newTab: false },
+  { label: "My Courses", href: "/my-courses", newTab: false },
 ];
 
-const communityLinks: FooterLinkItem[] = [
-  { label: "GitHub", href: "https://github.com/Boston343", newTab: true },
-  { label: "Support", href: "https://cosmicthemes.com/support/", newTab: true },
+const accountLinks: FooterLinkItem[] = [
+  { label: "Log in", href: "/login", newTab: false },
+  { label: "Sign up", href: "/signup", newTab: false },
+  { label: "My Account", href: "/my-account", newTab: false },
 ];
 
 const legalLinks: FooterLinkItem[] = [
@@ -52,11 +53,11 @@ const legalLinks: FooterLinkItem[] = [
         </div>
       </div>
 
-      <!-- Documentation Links (Column 2) -->
+      <!-- Learn Links (Column 2) -->
       <div class="flex flex-col gap-2">
-        <h3 class="font-medium">Documentation</h3>
+        <h3 class="font-medium">Learn</h3>
         {
-          docLinks.map((link) => (
+          learnLinks.map((link) => (
             <FooterLink href={link.href} newTab={link.newTab}>
               {link.label}
             </FooterLink>
@@ -64,11 +65,11 @@ const legalLinks: FooterLinkItem[] = [
         }
       </div>
 
-      <!-- Community Links (Column 3) -->
+      <!-- Account Links (Column 3) -->
       <div class="flex flex-col gap-2">
-        <h3 class="font-medium">Community</h3>
+        <h3 class="font-medium">Account</h3>
         {
-          communityLinks.map((link) => (
+          accountLinks.map((link) => (
             <FooterLink href={link.href} newTab={link.newTab}>
               {link.label}
             </FooterLink>
@@ -86,13 +87,6 @@ const legalLinks: FooterLinkItem[] = [
             </FooterLink>
           ))
         }
-      </div>
-      <div class="sr-only">
-        <p>
-          A website template crafted with love by <a href="https://cosmicthemes.com/"
-            >Cosmic Themes</a
-          >
-        </p>
       </div>
     </div>
   </div>

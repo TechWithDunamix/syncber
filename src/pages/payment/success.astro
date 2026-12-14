@@ -223,9 +223,7 @@ const title = "Payment Success";
     </div>
 
     <script>
-      import { getCurrentSession } from "@/docs/services/auth";
-      import { purchaseCourse } from "@/docs/services/enrollment";
-
+      
       (async function () {
         const params = new URLSearchParams(window.location.search);
         const sessionId = params.get("session_id");
@@ -236,13 +234,6 @@ const title = "Payment Success";
         const courseLink = document.getElementById("go-to-course");
         const successTitle = document.querySelector(".success-title");
         const successDesc = document.querySelector(".success-desc");
-
-        async function createEnrollment(cid) {
-          const session = getCurrentSession();
-          if (!session) return false;
-          const result = await purchaseCourse(session.userId, cid);
-          return result.success;
-        }
 
         // Full platform purchase flow — single backend call verifies + purchases all courses
         if (type === "full-platform" && sessionId) {
@@ -281,11 +272,8 @@ const title = "Payment Success";
               courseLink.href = `/learn/${data.courseId}/`;
             }
           } catch (err) {
-            console.warn("Server-side verification failed, trying client-side enrollment:", err);
-            if (courseId) await createEnrollment(courseId);
+            console.warn("Payment verification failed:", err);
           }
-        } else if (courseId) {
-          await createEnrollment(courseId);
         }
 
         loadingEl.classList.add("hidden");

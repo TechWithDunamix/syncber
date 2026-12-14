@@ -1,0 +1,5 @@
+project "Syncber" {
+    description: "Courses with sign-in, enrollments and Stripe payments"
+    version: "1.0.0"
+    environments: ["development"]
+}

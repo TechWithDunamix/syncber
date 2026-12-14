@@ -1,4 +1,4 @@
-import { requireSupabase } from "./supabase";
+import { requirePawabase } from "./pawabase";
 import type { ApiResponse } from "./api";
 
 export interface AuthSession {
@@ -31,140 +31,110 @@ function readSessionCache(): AuthSession | null {
   }
 }
 
+function messageOf(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+function toAuthSession(user: { id: string; email: string; name?: string }, fallbackEmail = ""): AuthSession {
+  const email = user.email || fallbackEmail;
+  return {
+    userId: user.id,
+    email,
+    name: user.name || email.split("@")[0] || "User",
+    loggedInAt: new Date().toISOString(),
+  };
+}
+
 export async function signup(
   name: string,
   email: string,
   password: string
 ): Promise<ApiResponse<AuthSession>> {
-  const sb = requireSupabase();
-  const { data: authData, error: signUpError } = await sb.auth.signUp({
-    email,
-    password,
-    options: { data: { name } },
-  });
-
-  if (signUpError) {
-    return { success: false, error: signUpError.message };
+  const pb = requirePawabase();
+  try {
+    const result = await pb.auth.signUp({ email, password, name, redirectTo: `${window.location.origin}/auth/callback` });
+    if (result.verificationRequired || !result.session) {
+      return {
+        success: false,
+        error: "Check your email for a confirmation link before logging in.",
+      };
+    }
+    const session = toAuthSession({ ...result.user, name: result.user.name || name }, email);
+    cacheSession(session);
+    return { success: true, data: session };
+  } catch (error) {
+    return { success: false, error: messageOf(error, "Signup failed. Please try again.") };
   }
-
-  const user = authData.user;
-  if (!user) {
-    return { success: false, error: "Signup failed. Please try again." };
-  }
-
-  if (!authData.session) {
-    return {
-      success: false,
-      error: "Check your email for a confirmation link before logging in.",
-    };
-  }
-
-  const session: AuthSession = {
-    userId: user.id,
-    email: user.email ?? email,
-    name,
-    loggedInAt: new Date().toISOString(),
-  };
-
-  cacheSession(session);
-  return { success: true, data: session };
 }
 
 export async function login(
   email: string,
   password: string
 ): Promise<ApiResponse<AuthSession>> {
-  const sb = requireSupabase();
-  const { data: authData, error: loginError } =
-    await sb.auth.signInWithPassword({ email, password });
-
-  if (loginError) {
-    if (loginError.message.toLowerCase().includes("invalid login credentials")) {
+  const pb = requirePawabase();
+  try {
+    const result = await pb.auth.signInWithPassword({ email, password });
+    if (result.status !== "signed_in") {
+      return { success: false, error: "Two-step verification is required for this account." };
+    }
+    const session = toAuthSession(result.session.user, email);
+    cacheSession(session);
+    return { success: true, data: session };
+  } catch (error) {
+    const message = messageOf(error, "Login failed. Please try again.");
+    if (/invalid|credentials|password/i.test(message)) {
       return { success: false, error: "Invalid email or password." };
     }
-    return { success: false, error: loginError.message };
+    return { success: false, error: message };
   }
-
-  const user = authData.user;
-  if (!user) {
-    return { success: false, error: "Login failed. Please try again." };
-  }
-
-  let name = user.email?.split("@")[0] ?? "User";
-  try {
-    const { data: profile } = await sb
-      .from("profiles")
-      .select("name")
-      .eq("id", user.id)
-      .single();
-
-    if (profile) {
-      name = profile.name;
-    }
-  } catch {}
-  if (name === user.email?.split("@")[0] && user.user_metadata?.name) {
-    name = user.user_metadata.name as string;
-  }
-
-  const session: AuthSession = {
-    userId: user.id,
-    email: user.email ?? email,
-    name,
-    loggedInAt: new Date().toISOString(),
-  };
-
-  cacheSession(session);
-  return { success: true, data: session };
 }
 
 export async function forgotPassword(email: string): Promise<ApiResponse<null>> {
-  const sb = requireSupabase();
-  const { error } = await sb.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/reset-password`,
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
+  const pb = requirePawabase();
+  try {
+    await pb.auth.requestPasswordReset({
+      email,
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    return { success: true, data: null };
+  } catch (error) {
+    return { success: false, error: messageOf(error, "Could not send the reset link.") };
   }
-
-  return { success: true, data: null };
 }
 
-/**
- * Wait for Supabase to finish processing a recovery token from the URL hash.
- * When the user clicks the reset link in their email, Supabase redirects to
- * /reset-password#access_token=xxx&type=recovery. The client needs to exchange
- * that token for a session before we can call updateUser().
- */
-export function onRecoveryReady(callback: () => void): () => void {
-  const sb = requireSupabase();
-  const {
-    data: { subscription },
-  } = sb.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_IN" || event === "PASSWORD_RECOVERY") {
-      callback();
-    }
-  });
-  return () => subscription?.unsubscribe();
-}
-
+/** Set a new password with the token from the reset email (the link opens /auth/callback, which forwards it to /reset-password). */
 export async function resetPassword(
+  token: string,
   newPassword: string
 ): Promise<ApiResponse<null>> {
-  const sb = requireSupabase();
-  const { error } = await sb.auth.updateUser({ password: newPassword });
-
-  if (error) {
-    return { success: false, error: error.message };
+  const pb = requirePawabase();
+  try {
+    await pb.auth.resetPassword({ token, password: newPassword });
+    return { success: true, data: null };
+  } catch (error) {
+    return { success: false, error: messageOf(error, "This reset link is invalid or has expired.") };
   }
+}
 
-  return { success: true, data: null };
+/** Change the password of the signed-in account. */
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<ApiResponse<null>> {
+  const pb = requirePawabase();
+  try {
+    await pb.auth.updateUser({ password: newPassword, current_password: currentPassword });
+    return { success: true, data: null };
+  } catch (error) {
+    return { success: false, error: messageOf(error, "Could not update the password.") };
+  }
 }
 
 export async function logout(): Promise<void> {
   clearSessionCache();
-  const sb = requireSupabase();
-  await sb.auth.signOut();
+  try {
+    await requirePawabase().auth.signOut();
+  } catch {}
 }
 
 export function getCurrentSession(): AuthSession | null {
@@ -178,39 +148,37 @@ export function isAuthenticated(): boolean {
 }
 
 export async function refreshSession(): Promise<AuthSession | null> {
-  const sb = requireSupabase();
-  const {
-    data: { session },
-  } = await sb.auth.getSession();
-
-  if (!session?.user) {
+  const pb = requirePawabase();
+  try {
+    const session = await pb.auth.getSession();
+    if (!session?.user) {
+      clearSessionCache();
+      return null;
+    }
+    const authSession = toAuthSession(session.user);
+    cacheSession(authSession);
+    return authSession;
+  } catch {
     clearSessionCache();
     return null;
   }
+}
 
-  let name = session.user.email?.split("@")[0] ?? "User";
+/** The signed-in user's account details for the account page. */
+export async function getAccount(): Promise<{ createdAt: string | null; verified: boolean } | null> {
   try {
-    const { data: profile } = await sb
-      .from("profiles")
-      .select("name")
-      .eq("id", session.user.id)
-      .single();
-
-    if (profile) {
-      name = profile.name;
-    }
-  } catch {}
-  if (name === session.user.email?.split("@")[0] && session.user.user_metadata?.name) {
-    name = session.user.user_metadata.name as string;
+    const user = await requirePawabase().auth.getUser();
+    return { createdAt: user.created_at, verified: !!user.email_verified };
+  } catch {
+    return null;
   }
+}
 
-  const authSession: AuthSession = {
-    userId: session.user.id,
-    email: session.user.email ?? "",
-    name,
-    loggedInAt: session.created_at,
-  };
-
-  cacheSession(authSession);
-  return authSession;
+/** The signed-in person's access token, for calls to this site's own server routes (checkout). */
+export async function getAccessToken(): Promise<string | null> {
+  try {
+    return (await requirePawabase().auth.getAccessToken()) || null;
+  } catch {
+    return null;
+  }
 }

@@ -1,1 +1,4 @@
-Sitemap: https://solstice.cosmicthemes.com/sitemap-index.xml
+User-agent: *
+Allow: /
+
+Sitemap: https://skillber.net/sitemap-index.xml

@@ -91,6 +91,18 @@ const siteData = getTranslatedData("siteData", currLocale);
             <div id="change-pwd-form" class="hidden overflow-hidden transition-all">
               <div class="border-t border-border/50 mt-2 pt-4 px-3 pb-2 space-y-4">
                 <div>
+                  <label for="current-password" class="text-foreground mb-1.5 block text-sm font-medium">Current Password</label>
+                  <input
+                    type="password"
+                    id="current-password"
+                    name="current-password"
+                    required
+                    autocomplete="current-password"
+                    placeholder="Your current password"
+                    class="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-accent focus:ring-accent/20 w-full rounded-lg border px-4 py-2 text-sm transition-colors focus:ring-4 focus:outline-none"
+                  />
+                </div>
+                <div>
                   <label for="new-password" class="text-foreground mb-1.5 block text-sm font-medium">New Password</label>
                   <input
                     type="password"
@@ -163,8 +175,7 @@ const siteData = getTranslatedData("siteData", currLocale);
 </DocsLandingLayout>
 
 <script>
-  import { getCurrentSession, logout } from "@/docs/services/auth";
-  import { requireSupabase } from "@/docs/services/supabase";
+  import { changePassword, getAccount, getCurrentSession, logout } from "@/docs/services/auth";
   import { getEnrolledCourses } from "@/docs/services/enrollment";
 
   function initAccount() {
@@ -200,34 +211,19 @@ const siteData = getTranslatedData("siteData", currLocale);
         avatarEl.textContent = session.name.charAt(0).toUpperCase();
       }
 
-      // Get account creation date from Supabase
-      try {
-        const sb = requireSupabase();
-        const { data: { user } } = await sb.auth.getUser();
-        if (user?.created_at && memberSinceEl) {
-          memberSinceEl.textContent = `Member since ${new Date(user.created_at).toLocaleDateString("en-US", { year: "numeric", month: "long" })}`;
-        }
-      } catch {}
+      // Account details: member since, and whether the email is confirmed
+      const account = await getAccount();
+      if (account?.createdAt && memberSinceEl) {
+        memberSinceEl.textContent = `Member since ${new Date(account.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long" })}`;
+      }
+      const statVerified = document.getElementById("stat-verified");
+      if (statVerified && account) statVerified.textContent = account.verified ? "Verified" : "Pending";
 
       // Get enrolled courses count
       try {
         const enrollments = await getEnrolledCourses(session.userId);
         const statCourses = document.getElementById("stat-courses");
         if (statCourses) statCourses.textContent = String(enrollments.length);
-      } catch {}
-
-      // Check email verification status
-      try {
-        const sb = requireSupabase();
-        const { data: { user } } = await sb.auth.getUser();
-        const statVerified = document.getElementById("stat-verified");
-        if (statVerified) {
-          statVerified.textContent = user?.email_confirmed_at ? "Verified" : "Pending";
-        }
-        
-        if (memberSinceEl && user?.created_at) {
-          memberSinceEl.textContent = `Member since ${new Date(user.created_at).toLocaleDateString("en-US", { year: "numeric", month: "long" })}`;
-        }
       } catch {}
 
       loadingEl.classList.add("hidden");
@@ -276,11 +272,11 @@ const siteData = getTranslatedData("siteData", currLocale);
       btn.disabled = true;
       btn.textContent = "Updating...";
 
-      const sb = requireSupabase();
-      const { error } = await sb.auth.updateUser({ password: pwd });
+      const current = (document.getElementById("current-password") as HTMLInputElement).value;
+      const result = await changePassword(current, pwd);
 
-      if (error) {
-        errorEl.textContent = error.message;
+      if (!result.success) {
+        errorEl.textContent = result.error || "Could not update the password.";
         errorEl.classList.remove("hidden");
         btn.disabled = false;
         btn.textContent = "Update Password";
@@ -288,6 +284,7 @@ const siteData = getTranslatedData("siteData", currLocale);
         successEl.textContent = "Password updated successfully!";
         successEl.classList.remove("hidden");
         btn.textContent = "Updated!";
+        (document.getElementById("current-password") as HTMLInputElement).value = "";
         (document.getElementById("new-password") as HTMLInputElement).value = "";
         (document.getElementById("confirm-new-password") as HTMLInputElement).value = "";
         setTimeout(() => {

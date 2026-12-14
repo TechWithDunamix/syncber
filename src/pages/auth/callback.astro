@@ -1,0 +1,53 @@
+---
+import DocsLandingLayout from "@/docs/layouts/DocsLandingLayout.astro";
+---
+
+<DocsLandingLayout title="Confirming — Skillber" description="Confirming your link.">
+  <main class="flex flex-1 items-center justify-center px-4 py-24">
+    <div class="w-full max-w-sm text-center">
+      <div id="cb-loading">
+        <div class="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-accent border-t-transparent"></div>
+        <p class="text-muted-foreground text-sm">Checking your link...</p>
+      </div>
+      <div id="cb-error" class="hidden">
+        <p class="text-foreground mb-2 font-medium">This link is invalid or has expired.</p>
+        <a href="/login" class="text-accent text-sm hover:underline">Go to login</a>
+      </div>
+    </div>
+  </main>
+</DocsLandingLayout>
+
+<script>
+  import { requirePawabase } from "@/docs/services/pawabase";
+  import { refreshSession } from "@/docs/services/auth";
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
+    const type = params.get("type") || "";
+    const fail = () => {
+      document.getElementById("cb-loading")!.classList.add("hidden");
+      document.getElementById("cb-error")!.classList.remove("hidden");
+    };
+    if (!token) return fail();
+
+    // A password reset: the page that sets the new password takes the token from here.
+    if (type === "recovery") {
+      window.location.replace(`/reset-password?token=${encodeURIComponent(token)}`);
+      return;
+    }
+
+    try {
+      const pb = requirePawabase();
+      if (type === "email_change") {
+        await pb.auth.confirmEmailChange(token);
+      } else {
+        await pb.auth.verifyEmail(token); // confirms the address and signs the person in
+      }
+      await refreshSession();
+      window.location.replace("/my-account");
+    } catch {
+      fail();
+    }
+  });
+</script>
