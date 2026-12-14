@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { safeServerError } from "@/docs/services/errors";
 import Stripe from "stripe";
 import { COURSES } from "@/docs/services/catalog";
 import { userOf } from "@/docs/services/pawabaseServer";
@@ -43,6 +44,7 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ sessionId: session.id, url: session.url });
   } catch (err) {
     console.error("create-full-platform-checkout error:", err);
-    return json({ error: err instanceof Error ? err.message : "Unknown error" }, 500);
+    const safe = safeServerError(err, "We couldn't start your payment. Please try again.");
+    return json({ error: safe.message }, safe.status);
   }
 };

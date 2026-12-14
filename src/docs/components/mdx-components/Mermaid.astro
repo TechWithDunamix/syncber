@@ -25,7 +25,7 @@ const { code } = Astro.props as Props;
     script.src = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js";
     script.dataset.mermaidLoaded = "true";
     script.onload = () => {
-      window.mermaid.initialize({
+      (window as any).mermaid.initialize({
         startOnLoad: true,
         theme: document.documentElement.classList.contains("dark")
           ? "dark"
@@ -33,7 +33,7 @@ const { code } = Astro.props as Props;
         securityLevel: "loose",
         fontFamily: "inherit",
       });
-      window.mermaid.run({ querySelector: ".mermaid" });
+      (window as any).mermaid.run({ querySelector: ".mermaid" });
     };
     document.head.appendChild(script);
   })();

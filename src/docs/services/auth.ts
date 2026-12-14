@@ -1,5 +1,6 @@
 import { requirePawabase } from "./pawabase";
 import type { ApiResponse } from "./api";
+import { friendlyError } from "./errors";
 
 export interface AuthSession {
   userId: string;
@@ -31,10 +32,6 @@ function readSessionCache(): AuthSession | null {
   }
 }
 
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
-
 function toAuthSession(user: { id: string; email: string; name?: string }, fallbackEmail = ""): AuthSession {
   const email = user.email || fallbackEmail;
   return {
@@ -50,20 +47,29 @@ export async function signup(
   email: string,
   password: string
 ): Promise<ApiResponse<AuthSession>> {
-  const pb = requirePawabase();
   try {
-    const result = await pb.auth.signUp({ email, password, name, redirectTo: `${window.location.origin}/auth/callback` });
-    if (result.verificationRequired || !result.session) {
-      return {
-        success: false,
-        error: "Check your email for a confirmation link before logging in.",
-      };
+    const pb = requirePawabase();
+    // The confirmation link (when the site asks for one) goes to the site address set on the backend.
+    const result = await pb.auth.signUp({ email, password, name });
+    if (result.verificationRequired) {
+      return { success: false, error: "Account created. Check your email for a confirmation link, then log in." };
+    }
+    if (!result.session) {
+      // Signed up but not signed in: try the new password once instead of sending the person away.
+      const signedIn = await pb.auth.signInWithPassword({ email, password });
+      if (signedIn.status !== "signed_in") {
+        return { success: false, error: "Account created. Please log in to continue." };
+      }
+      const session = toAuthSession(signedIn.session.user, email);
+      cacheSession(session);
+      return { success: true, data: session };
     }
     const session = toAuthSession({ ...result.user, name: result.user.name || name }, email);
     cacheSession(session);
     return { success: true, data: session };
   } catch (error) {
-    return { success: false, error: messageOf(error, "Signup failed. Please try again.") };
+    console.error("signup failed:", error);
+    return { success: false, error: friendlyError(error, "We couldn't create your account. Please try again.") };
   }
 }
 
@@ -71,34 +77,29 @@ export async function login(
   email: string,
   password: string
 ): Promise<ApiResponse<AuthSession>> {
-  const pb = requirePawabase();
   try {
+    const pb = requirePawabase();
     const result = await pb.auth.signInWithPassword({ email, password });
     if (result.status !== "signed_in") {
-      return { success: false, error: "Two-step verification is required for this account." };
+      return { success: false, error: "This account uses two-step verification, which this site doesn't support yet. Contact support." };
     }
     const session = toAuthSession(result.session.user, email);
     cacheSession(session);
     return { success: true, data: session };
   } catch (error) {
-    const message = messageOf(error, "Login failed. Please try again.");
-    if (/invalid|credentials|password/i.test(message)) {
-      return { success: false, error: "Invalid email or password." };
-    }
-    return { success: false, error: message };
+    console.error("login failed:", error);
+    return { success: false, error: friendlyError(error, "We couldn't log you in. Please try again.") };
   }
 }
 
 export async function forgotPassword(email: string): Promise<ApiResponse<null>> {
-  const pb = requirePawabase();
   try {
-    await pb.auth.requestPasswordReset({
-      email,
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+    // The link in the email goes to the site address set on the backend (/auth/callback).
+    await requirePawabase().auth.requestPasswordReset({ email });
     return { success: true, data: null };
   } catch (error) {
-    return { success: false, error: messageOf(error, "Could not send the reset link.") };
+    console.error("password reset request failed:", error);
+    return { success: false, error: friendlyError(error, "We couldn't send the reset link. Please try again.") };
   }
 }
 
@@ -107,12 +108,12 @@ export async function resetPassword(
   token: string,
   newPassword: string
 ): Promise<ApiResponse<null>> {
-  const pb = requirePawabase();
   try {
-    await pb.auth.resetPassword({ token, password: newPassword });
+    await requirePawabase().auth.resetPassword({ token, password: newPassword });
     return { success: true, data: null };
   } catch (error) {
-    return { success: false, error: messageOf(error, "This reset link is invalid or has expired.") };
+    console.error("password reset failed:", error);
+    return { success: false, error: friendlyError(error, "This reset link is invalid or has expired. Please request a new one.") };
   }
 }
 
@@ -121,12 +122,12 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string
 ): Promise<ApiResponse<null>> {
-  const pb = requirePawabase();
   try {
-    await pb.auth.updateUser({ password: newPassword, current_password: currentPassword });
+    await requirePawabase().auth.updateUser({ password: newPassword, current_password: currentPassword });
     return { success: true, data: null };
   } catch (error) {
-    return { success: false, error: messageOf(error, "Could not update the password.") };
+    console.error("password change failed:", error);
+    return { success: false, error: friendlyError(error, "We couldn't update your password. Please try again.") };
   }
 }
 
@@ -181,4 +182,9 @@ export async function getAccessToken(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** Where to go after signing in: a path on this site only, never another address or a script. */
+export function safeRedirect(value: string | null, fallback = "/my-courses"): string {
+  return value && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\") ? value : fallback;
 }

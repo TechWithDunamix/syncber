@@ -167,6 +167,7 @@ const moduleData: ModuleItem[] = [
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
             </svg>
           </button>
+          <p id="full-platform-error" class="mt-4 hidden text-sm font-medium text-error" role="alert"></p>
         </div>
       </div>
     </div>
@@ -176,7 +177,7 @@ const moduleData: ModuleItem[] = [
 <script>
   import { getAccessToken, getCurrentSession } from "@/docs/services/auth";
 
-  const btn = document.getElementById("full-platform-btn");
+  const btn = document.getElementById("full-platform-btn") as HTMLButtonElement | null;
   if (btn) {
     btn.addEventListener("click", async () => {
       const session = getCurrentSession();
@@ -185,6 +186,7 @@ const moduleData: ModuleItem[] = [
         return;
       }
 
+      document.getElementById("full-platform-error")?.classList.add("hidden");
       btn.disabled = true;
       btn.innerHTML = `
         <span class="inline-flex items-center gap-2">
@@ -209,10 +211,17 @@ const moduleData: ModuleItem[] = [
         if (data.url) {
           window.location.href = data.url;
         } else {
-          throw new Error(data.error || "Failed to create checkout session");
+          throw new Error(data.error || "We couldn't start your payment. Please try again.");
         }
       } catch (err) {
         console.error("Full platform checkout error:", err);
+        const note = document.getElementById("full-platform-error");
+        if (note) {
+          note.textContent = err instanceof Error && err.message && !/fetch|network|json/i.test(err.message)
+            ? err.message
+            : "We couldn't reach the payment service. Check your connection and try again.";
+          note.classList.remove("hidden");
+        }
         btn.disabled = false;
         btn.innerHTML = `Get Started
           <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

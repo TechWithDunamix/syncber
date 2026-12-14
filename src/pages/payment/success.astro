@@ -229,9 +229,9 @@ const title = "Payment Success";
         const sessionId = params.get("session_id");
         const courseId = params.get("courseId");
         const type = params.get("type");
-        const loadingEl = document.getElementById("status-loading");
-        const successEl = document.getElementById("status-success");
-        const courseLink = document.getElementById("go-to-course");
+        const loadingEl = document.getElementById("status-loading") as HTMLElement;
+        const successEl = document.getElementById("status-success") as HTMLElement;
+        const courseLink = document.getElementById("go-to-course") as HTMLAnchorElement;
         const successTitle = document.querySelector(".success-title");
         const successDesc = document.querySelector(".success-desc");
 
@@ -250,9 +250,14 @@ const title = "Payment Success";
                 successDesc.innerHTML = `You now have access to all ${count} courses until <strong>${expiryStr}</strong>.`;
               }
               courseLink.textContent = "Go to My Courses";
+            } else {
+              if (successTitle) successTitle.textContent = "We couldn't confirm your payment yet";
+              if (successDesc) successDesc.textContent = data.error || "Please refresh this page in a moment. If you were charged, your courses will appear in My Courses shortly.";
             }
           } catch (err) {
             console.error("Full platform verification failed:", err);
+            if (successTitle) successTitle.textContent = "We couldn't confirm your payment yet";
+            if (successDesc) successDesc.textContent = "We couldn't reach the server. Please refresh this page in a moment. If you were charged, your courses will appear in My Courses shortly.";
           }
           courseLink.href = "/my-courses";
           loadingEl.classList.add("hidden");
@@ -270,9 +275,18 @@ const title = "Payment Success";
             const data = await res.json();
             if (data.verified && data.courseId) {
               courseLink.href = `/learn/${data.courseId}/`;
+            } else {
+              if (successTitle) successTitle.textContent = "We couldn't confirm your payment yet";
+              if (successDesc) successDesc.textContent = data.error || "Please refresh this page in a moment. If you were charged, your course will appear in My Courses shortly.";
+              courseLink.href = "/my-courses";
+              courseLink.textContent = "Go to My Courses";
             }
           } catch (err) {
             console.warn("Payment verification failed:", err);
+            if (successTitle) successTitle.textContent = "We couldn't confirm your payment yet";
+            if (successDesc) successDesc.textContent = "We couldn't reach the server. Please refresh this page in a moment. If you were charged, your course will appear in My Courses shortly.";
+            courseLink.href = "/my-courses";
+            courseLink.textContent = "Go to My Courses";
           }
         }
 

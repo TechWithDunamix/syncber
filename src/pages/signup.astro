@@ -75,7 +75,7 @@ const siteData = getTranslatedData("siteData", currLocale);
 </DocsLandingLayout>
 
 <script>
-  import { signup } from "@/docs/services/auth";
+  import { safeRedirect, signup } from "@/docs/services/auth";
 
   document.getElementById("signup-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -93,10 +93,13 @@ const siteData = getTranslatedData("siteData", currLocale);
 
     if (result.success && result.data) {
       const params = new URLSearchParams(window.location.search);
-      const redirect = params.get("redirect") || "/my-courses";
-      window.location.href = redirect;
+      window.location.href = safeRedirect(params.get("redirect"));
     } else {
-      errorEl.textContent = result.error || "Signup failed. Please try again.";
+      const notice = !!result.error && result.error.startsWith("Account created");
+      errorEl.className = notice
+        ? "rounded-lg bg-accent/10 p-3 text-sm font-medium text-foreground"
+        : "rounded-lg bg-error/10 p-3 text-sm font-medium text-error";
+      errorEl.textContent = result.error || "We couldn't create your account. Please try again.";
       errorEl.classList.remove("hidden");
       btn.disabled = false;
       btn.textContent = "Create Account";

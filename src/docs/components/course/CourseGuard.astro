@@ -26,7 +26,7 @@ const { courseId, courseTitle } = Astro.props;
     if (!guardEl) return;
     const courseId = guardEl.dataset.courseId!;
     const courseTitle = guardEl.dataset.courseTitle!;
-    const loadingEl = document.getElementById("guard-loading");
+    const loadingEl = document.getElementById("guard-loading") as HTMLElement;
     if (!loadingEl) return;
 
     async function checkAccess() {
@@ -212,11 +212,13 @@ const { courseId, courseTitle } = Astro.props;
         if (data.url) {
           window.location.href = data.url;
         } else {
-          throw new Error(data.error || "Failed to create checkout session");
+          throw new Error(data.error || "We couldn't start your payment. Please try again.");
         }
       } catch (err) {
         console.error("Checkout error:", err);
-        errEl.textContent = "Could not reach payment server. Is the Stripe server running?";
+        errEl.textContent = err instanceof Error && err.message && !/fetch|network|json/i.test(err.message)
+          ? err.message
+          : "We couldn't reach the payment service. Check your connection and try again.";
         errEl.classList.remove("hidden");
         btn.disabled = false;
         btn.innerHTML = `Purchase — $${info?.price.toFixed(2) || "49.99"}`;

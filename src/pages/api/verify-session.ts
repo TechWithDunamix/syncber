@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { safeServerError } from "@/docs/services/errors";
 import Stripe from "stripe";
 import { getCourseInfo } from "@/docs/services/catalog";
 import { adminClient, grantCourse, recordPayment } from "@/docs/services/pawabaseServer";
@@ -13,14 +14,14 @@ const json = (body: unknown, status = 200) =>
 export const GET: APIRoute = async ({ url }) => {
   try {
     const sessionId = url.searchParams.get("session_id");
-    if (!sessionId) return json({ verified: false, error: "Missing session_id" }, 400);
+    if (!sessionId) return json({ verified: false, error: "This payment link is incomplete." }, 400);
 
     const session = await stripe.checkout.sessions.retrieve(sessionId);
-    if (session.payment_status !== "paid") return json({ verified: false, error: "Payment not completed" });
+    if (session.payment_status !== "paid") return json({ verified: false, error: "The payment hasn't been completed." });
 
     const userId = session.metadata?.userId;
     const courseId = session.metadata?.courseId;
-    if (!userId || !courseId) return json({ verified: false, error: "Missing metadata in session" }, 400);
+    if (!userId || !courseId) return json({ verified: false, error: "We couldn't match this payment to a course." }, 400);
 
     const course = getCourseInfo(courseId);
     const courseTitle = course?.title || courseId;
@@ -39,6 +40,7 @@ export const GET: APIRoute = async ({ url }) => {
     return json({ verified: true, courseId, courseTitle });
   } catch (err) {
     console.error("verify-session error:", err);
-    return json({ verified: false, error: err instanceof Error ? err.message : "Unknown error" }, 500);
+    const safe = safeServerError(err, "We couldn't confirm your payment yet. Please refresh in a moment; if you were charged, your course will appear shortly.");
+    return json({ verified: false, error: safe.message }, safe.status);
   }
 };
