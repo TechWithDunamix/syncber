@@ -7,6 +7,8 @@ auth {
     site_url: "https://skillber.net"
     redirect_urls: ["http://localhost:4321/auth/callback", "http://localhost:4321/reset-password", "http://localhost:4321/login", "https://skillber.net/auth/callback", "https://skillber.net/reset-password", "https://skillber.net/login"]
     max_sessions: 10
+    project_name: "Skillber"
+    branding: { primary: "#7deb73", background: "#0a0a0f" }
 }
 
 settings {
