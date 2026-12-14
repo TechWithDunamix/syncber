@@ -1,0 +1,4 @@
+policy server_only {
+    description: "Only the site's server (its secret key) may do this; no signed-in person can"
+    condition: { service: true }
+}

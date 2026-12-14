@@ -12,9 +12,9 @@ resource enrollments {
     operations: {
         list: { enabled: true, policy: owner("user_id") }
         get: { enabled: true, policy: owner("user_id") }
-        create: { enabled: true, policy: "service" }
-        update: { enabled: true, policy: "service" }
-        delete: { enabled: true, policy: "service" }
+        create: { enabled: true, policy: server_only }
+        update: { enabled: true, policy: server_only }
+        delete: { enabled: true, policy: server_only }
     }
     indexes: [
         { name: "enrollments_user_course", columns: [{ name: "user_id" }, { name: "course_id" }], unique: true }
@@ -33,10 +33,10 @@ resource payments {
         confirmed_at              datetime
     }
     operations: {
-        list: { enabled: true, policy: "service" }
-        get: { enabled: true, policy: "service" }
-        create: { enabled: true, policy: "service" }
-        update: { enabled: true, policy: "service" }
-        delete: { enabled: true, policy: "service" }
+        list: { enabled: true, policy: server_only }
+        get: { enabled: true, policy: server_only }
+        create: { enabled: true, policy: server_only }
+        update: { enabled: true, policy: server_only }
+        delete: { enabled: true, policy: server_only }
     }
 }
